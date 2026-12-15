@@ -1,0 +1,153 @@
+{
+  "name": "AI Daily Crypto News Digest (RSS + Gemini AI -> Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "11685e4d-5983-47d0-abc0-b17005d17dbb",
+      "name": "1. Every Morning (08:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -96,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+        "options": {}
+      },
+      "id": "73f7e9b5-0841-49a0-bf66-28f10137f02b",
+      "name": "2. Fetch Crypto News (RSS)",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        128,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// author Bonza\n\nconst feed = $input.all().slice(0, 8);\nif (!feed.length) return [];\n\nconst list = feed.map((el, i) => {\n  const t = (el.json.title || '').replace(/[\\r\\n\"]+/g, ' ').trim();\n  const u = (el.json.link || '').trim();\n  return `${i + 1}. ${t} (${u})`;\n}).join(' | ');\n\nreturn [{\n  json: {\n    geminiBody: {\n      contents: [{\n        parts: [{\n          text: `Summarize today's top crypto news into a short morning Telegram briefing (max 5 bullet points + overall market sentiment Bullish/Bearish/Neutral, no markdown asterisks): ${list}`\n        }]\n      }]\n    }\n  }\n}];"
+      },
+      "id": "b4947743-8493-4baf-9ef3-495fd9228a72",
+      "name": "3. Format Top 8 Headlines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=INSERISCI QUI LA TUA API KEY",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": {{ JSON.stringify(\"Summarize today's top crypto news into a clean morning Telegram briefing (max 5 bullet points + overall market sentiment Bullish/Bearish/Neutral, without markdown asterisks):\\n\\n\" + $json.headlines) }}\n        }\n      ]\n    }\n  ]\n}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "ecf8157e-8512-4b45-ab80-21148f0c9441",
+      "name": "4. Gemini AI Summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        576,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "INSERISCI QUI IL TUO CHAT ID",
+        "text": "=  DAILY CRYPTO BRIEFING\n\n{{ $json.candidates[0].content.parts[0].text.replace(/[*_`#]/g, '') }}\n- Powered By Bonza",
+        "additionalFields": {}
+      },
+      "id": "6f9e1daa-2d04-4ec9-a5a5-14c4a044d06d",
+      "name": "5. Send Telegram Digest",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        80
+      ],
+      "webhookId": "d858924b-5139-43e2-9883-870d2c4eed2d",
+      "credentials": {
+        "telegramApi": {
+          "id": "f0xuNipZS4SRQS76",
+          "name": "YOUR_TELEGRAM_BOT_TOKEN"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "1. Every Morning (08:00)": {
+      "main": [
+        [
+          {
+            "node": "2. Fetch Crypto News (RSS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Fetch Crypto News (RSS)": {
+      "main": [
+        [
+          {
+            "node": "3. Format Top 8 Headlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Format Top 8 Headlines": {
+      "main": [
+        [
+          {
+            "node": "4. Gemini AI Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Gemini AI Summary": {
+      "main": [
+        [
+          {
+            "node": "5. Send Telegram Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "25e74e7d-6823-448b-97ef-91eb8ce9284a",
+  "meta": {
+    "instanceId": "0dee1d77024f02d19137b3a7f444edd5d6c171381904169e65cd9f76446d2ad7"
+  },
+  "nodeGroups": [],
+  "id": "pFagtWJBGTg6QlGa",
+  "tags": []
+}
